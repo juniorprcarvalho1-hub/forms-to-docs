@@ -5,6 +5,7 @@ import { gerarPdfAtual } from "@/lib/pdf-atual";
 import {AndamentoDocumento} from "@/components/AndamentoDocumento";
 import {caminhoPrivadoDocumento} from "@/lib/documento-path";
 import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Download, Eye, Mail, Pencil, Printer, Trash2 } from "lucide-react";
@@ -48,6 +49,7 @@ import { formatarData } from "@/lib/oficios";
 import { baixarBlob, gerarPdfDeHtml, imprimirBlob } from "@/lib/pdf";
 import { uploadArquivo, urlAssinada } from "@/lib/storage";
 import { buscarFontesDeclaracaoAtuais } from "@/lib/documentos-data";
+import { criarRascunhoEmailComPdf } from "@/lib/email.functions";
 
 export const Route = createFileRoute("/_authenticated/declaracoes")({
   head: () => ({
@@ -72,6 +74,7 @@ export const Route = createFileRoute("/_authenticated/declaracoes")({
 
 function DeclaracoesPage() {
   const queryClient = useQueryClient();
+  const criarRascunho = useServerFn(criarRascunhoEmailComPdf);
   const [busca, setBusca] = useState("");
   const [aberto, setAberto] = useState<Declaracao | null>(null);
   const [htmlAberto, setHtmlAberto] = useState("");
@@ -118,7 +121,7 @@ function DeclaracoesPage() {
     const termo = busca.trim().toLowerCase();
     if (!termo) return recorte.itens;
     return recorte.itens.filter((d) =>
-      [d.nome, d.coren, d.hospital, d.email].join(" ").toLowerCase().includes(termo),
+      [d.nome, d.coren, d.curso, d.email].join(" ").toLowerCase().includes(termo),
     );
   })();
 
@@ -176,37 +179,43 @@ function DeclaracoesPage() {
       toast.error("Esta declaração não tem e-mail do preceptor.");
       return;
     }
+    const janela = window.open("about:blank", "_blank");
+    if (!janela) {
+      toast.error("Permita janelas pop-up para abrir o rascunho do Gmail.");
+      return;
+    }
     setOcupado(true);
     try {
-      const { data: andamento, error } = await supabase.rpc("automacao_status" as never, {
-        p_tipo: "declaracoes",
-        p_documento: declaracao.id,
-      } as never);
-      if (error) throw new Error("Não foi possível consultar o envio desta declaração.");
-      if ((andamento as { emailAutomatico?: boolean } | null)?.emailAutomatico) {
-        toast.info("O sistema envia esta declaração automaticamente. Confira o andamento na lista.");
-        return;
-      }
-
       const fontes = await buscarFontesDeclaracaoAtuais();
       const html = gerarHtmlComFontes(declaracao, fontes.config, fontes.modelos);
       if (!html) throw new Error(pendenciaDeclaracao(declaracao) ?? "Não foi possível gerar a declaração.");
       const blob = await gerarPdfDeHtml(html);
-
-      const arquivo = `Declaracao-${declaracao.nome.replace(/[^\w]+/g, "-")}.pdf`;
-      let link: string | undefined;
-      baixarBlob(blob, arquivo);
-      const { assunto, corpo } = mensagemEmailDeclaracao(declaracao, link);
-      const mailto = `mailto:${encodeURIComponent(declaracao.email)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(corpo)}`;
-      window.location.href = mailto;
-      await supabase
-        .from("declaracoes")
-        .update({ email_enviado_em: new Date().toISOString() })
-        .eq("id", declaracao.id);
-      queryClient.invalidateQueries({ queryKey: ["declaracoes"] });
-      toast.success("E-mail aberto. O PDF foi baixado — anexe o arquivo e clique em enviar.");
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let binario = "";
+      for (let inicio = 0; inicio < bytes.length; inicio += 0x8000) {
+        binario += String.fromCharCode(...bytes.subarray(inicio, inicio + 0x8000));
+      }
+      const pdfBase64 = btoa(binario);
+      const arquivo = `Declaracao-${(declaracao.nome || "Preceptor").replace(/[^\w.-]+/g, "-")}.pdf`;
+      const { assunto, corpo, corpo_html } = mensagemEmailDeclaracao(declaracao);
+      const rascunho = await criarRascunho({
+        data: {
+          tipoDocumento: "declaracoes",
+          registroId: declaracao.id,
+          automatico: false,
+          to: declaracao.email,
+          assunto,
+          corpo,
+          corpoHtml: corpo_html,
+          nomeArquivo: arquivo,
+          pdfBase64,
+        },
+      });
+      janela.location.href = rascunho.url;
+      toast.success("Rascunho aberto no Gmail com a declaração em PDF anexada. Revise e clique em Enviar.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Falha ao preparar o e-mail.");
+      janela.close();
+      toast.error(err instanceof Error ? err.message : "Falha ao preparar o rascunho do Gmail.");
     } finally {
       setOcupado(false);
     }
@@ -291,7 +300,7 @@ function DeclaracoesPage() {
       </div>
 
       <BarraSemestre
-        busca={busca} atualizarBusca={setBusca} placeholder="Pesquisar por preceptor, registro, campo de estágio ou e-mail"
+        busca={busca} atualizarBusca={setBusca} placeholder="Pesquisar por preceptor, curso, registro ou e-mail"
         atual={recorte.atual} semestre={recorte.semestre} opcoes={recorte.opcoes} trocar={recorte.trocar}
         total={recorte.itens.length} marcados={recorte.selecionados.length} ocupado={ocupado || isLoading}
         selecionando={recorte.selecionando} iniciarSelecao={recorte.iniciarSelecao} cancelarSelecao={recorte.cancelarSelecao}
@@ -311,7 +320,7 @@ function DeclaracoesPage() {
               </TableHead>)}
               <TableHead>Preceptor(a)</TableHead>
               <TableHead className="hidden md:table-cell">Registro</TableHead>
-              <TableHead className="hidden lg:table-cell">Campo de estágio</TableHead>
+              <TableHead className="hidden lg:table-cell">Curso</TableHead>
               <TableHead className="w-40">Período</TableHead>
               <TableHead className="w-64 text-right">Ações</TableHead>
             </TableRow>
@@ -327,7 +336,7 @@ function DeclaracoesPage() {
                 <TableCell className="font-medium">{d.nome}<AndamentoDocumento tipo="declaracoes" id={d.id}/></TableCell>
                 <TableCell className="hidden md:table-cell">{d.coren}</TableCell>
                 <TableCell className="hidden max-w-xs truncate lg:table-cell">
-                  {d.hospital}
+                  {d.curso}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">
                   {d.data_inicio} a {d.data_fim}

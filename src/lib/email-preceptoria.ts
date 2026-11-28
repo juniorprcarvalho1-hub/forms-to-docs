@@ -2,7 +2,12 @@ type DadosPreceptoria = { nome: string; data_inicio?: string; data_emissao?: str
 export const EMAIL_CLINICA_FACESF = "clinicasaudeintegrada.facesf@gmail.com";
 export const NOME_CLINICA_FACESF = "Clínica Saúde Integrada CELC";
 
-export function mensagemEmailPreceptoria(_dados: DadosPreceptoria) {
+export function mensagemEmailPreceptoria(dados: DadosPreceptoria) {
+  const nome = String(dados.nome ?? "").trim();
+  const saudacao = nome ? `Prezado(a) ${nome},` : "Prezado(a),";
+  const saudacaoHtml = nome
+    ? `Prezado(a) <strong>${nome.replace(/[&<>"']/g, (caractere) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[caractere]!)}</strong>,`
+    : "Prezado(a),";
   const mensagem = "Encaminhamos, em anexo, a Declaração de Preceptoria referente ao Estágio Curricular Supervisionado do semestre letivo 2026.2.";
   const agradecimento = "Agradecemos pela parceria, disponibilidade e contribuição no processo de formação acadêmica e profissional dos nossos estudantes.";
   const esclarecimentos = "Permanecemos à disposição para eventuais esclarecimentos.";
@@ -11,19 +16,18 @@ export function mensagemEmailPreceptoria(_dados: DadosPreceptoria) {
   const credenciamento = "Credenciada pela Portaria Min. Nº 664, de 06/07/2007 – Pub. no D.O.U. de 09/07/2007";
   const psicologia = "Curso de Psicologia autorizado pela Portaria Min. Nº 583 de 17/08/2015 – Pub. no D.O.U. de 18/08/2015";
   const endereco = "Rua Cel. Trapiá, 201, Centro - Belém do São Francisco/PE CEP: 56440-000";
-  const cadastro = "CNPJ: 09.801.291/0001-91 - Tel.: (87) 3876-1460 - www.facesf.com.br/";
+  const cadastro = "CNPJ: 09.801.291/0001-91 - Tel.: (87) 3876-1460 - www.facesf.com.br";
   const mapa = "https://www.google.com/maps/search/Rua+Cel.+Trapi%C3%A1,+201?entry=gmail&source=g";
   const site = "https://www.facesf.com.br/";
   return {
     assunto: "DECLARAÇÃO DE PRECEPTORIA.",
     corpo: [
-      "Prezado(a),", "", mensagem, "", agradecimento, "", esclarecimentos, "", "Atenciosamente,",
+      saudacao, "", mensagem, "", agradecimento, "", esclarecimentos, "", "Atenciosamente,",
       "Equipe CELC/", "Millena Marília Canário Cabral e Sousa", "Coordenadora NuPEP/NuPES", clinica,
       faculdade, credenciamento, psicologia, endereco, cadastro,
-      "", `Localização: ${mapa}`, `Site: ${site}`,
     ].join("\n"),
     corpo_html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#202124;line-height:1.4">
-      <p style="margin:0 0 18px">Prezado(a),</p>
+      <p style="margin:0 0 18px">${saudacaoHtml}</p>
       <p style="margin:0 0 18px">${mensagem}</p>
       <p style="margin:0 0 18px">${agradecimento}</p>
       <p style="margin:0 0 18px">${esclarecimentos}</p>
@@ -33,7 +37,7 @@ export function mensagemEmailPreceptoria(_dados: DadosPreceptoria) {
         <div>${faculdade}</div>
         <div style="color:#8a4200;font-size:10px">${credenciamento}<br>${psicologia}</div>
         <div style="font-size:10px"><a href="${mapa.replaceAll("&", "&amp;")}">${endereco}</a><br>CNPJ: 09.801.291/0001-91 - Tel.:
-          <a href="tel:+558738761460">(87) 3876-1460</a> - <a href="${site}">www.facesf.com.br</a>/</div>
+          <a href="tel:+558738761460">(87) 3876-1460</a> - <a href="${site}">www.facesf.com.br</a></div>
       </div>
     </div>`,
   };

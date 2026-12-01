@@ -124,7 +124,7 @@ function payloadFACESF_(response,props) {
     }
     payload[title]=answer;
     // Envia também chaves canônicas para o sistema não depender da variação do título.
-    if(/(?:inicio|inicial|comeco|comecou)/.test(normalized) && /(?:estagio|periodo|atividade|pratica)/.test(normalized)){
+    if(/(?:inicio|inico|inicial|comeco|comecou)/.test(normalized) && /(?:estagio|periodo|atividade|pratica)/.test(normalized)){
       payload.data_inicio=answer;
     }else if(/(?:fim|termino|final|encerramento)/.test(normalized) && /(?:estagio|periodo|atividade|pratica)/.test(normalized)){
       payload.data_fim=answer;

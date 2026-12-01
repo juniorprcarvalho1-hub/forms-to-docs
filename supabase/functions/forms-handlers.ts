@@ -13,12 +13,6 @@ async function saveDocument(admin:FormsAdmin,request:Request,token:string,destin
   if(!iso)return json({error:"Confira as datas do formulário."},422);data[field]=iso;
  }
  if(destination==="declaracoes-resposta" && (String(data.supervisor??"").trim().length<2 || String(data.estagiario??"").trim().length<2))return json({error:"Informe o nome do supervisor."},422);
- if(destination==="declaracoes"){
-  if(!data.data_inicio)return json({error:"Data de início do estágio não recebida. Confira a pergunta de início no formulário."},422);
-  if(!data.data_fim)return json({error:"Data de término do estágio não recebida. Confira a pergunta de término no formulário."},422);
-  const email=String(data.email??"").trim();
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({error:"Informe um e-mail válido do preceptor para enviar a declaração automaticamente."},422);
- }
  if(data.data_inicio && data.data_fim && String(data.data_inicio)>String(data.data_fim))return json({error:"A data de término deve ser igual ou posterior à data de início."},422);
  const {data:saved,error}=await admin.rpc("registrar_documento_forms",{p_token:token,p_destino:destination,p_chave:request.headers.get("x-facesf-id"),p_hash:request.headers.get("x-facesf-source-hash"),p_dados:data});
  return error?formsFailure(error):json(saved);

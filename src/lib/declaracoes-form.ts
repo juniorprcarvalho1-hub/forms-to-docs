@@ -36,7 +36,7 @@ function respostaPorTipoDeData(payload:Record<string,unknown>,tipo:"inicio"|"fim
  const achou=respostas.find(([chave])=>{
   if(!contexto.test(chave))return false;
   return tipo==="inicio"
-   ? /(inicio|inicial|comeco|comecou)/.test(chave)
+   ? /(inicio|inico|inicial|comeco|comecou)/.test(chave)
    : /(fim|termino|final|encerramento)/.test(chave);
  });
  return achou?.[1]??"";
@@ -52,7 +52,7 @@ function formatarDataFormulario(valor:string){
 }
 export function extrairCamposDeclaracao(payload:Record<string,unknown>){
  const registro=respostaPorRotulo(payload,["numeroderegistronoconselho","numeroderegistroconselho","numeroderegistroprofissional","numeroderegistrodoconselho","numerodoregistrodoconselho","numerodeinscricaonoconselho","registroprofissional","registrodoconselho","registroconselho","registronoconselho","registrocoren","registrocrefito","registrocrn","registrocrp","registro","numerodocoren","numerodocrefito","numerodocrn","numerodocrp","coren","crefito","crn","crp"]);
- const inicio=respostaPorRotulo(payload,["datadeiniciodoestagio","datainiciodoestagio","datadeinicioestagio","datadeiniciodeestagio","datainiciodeestagio","iniciodeestagio","datainicialdoestagio","datainicialdeestagio","iniciodoestagio","dataqueiniciouestagio","periodoinicioestagio","datadeinicio","datainicio","inicioestagio","periodoinicio","inicio"])||respostaPorTipoDeData(payload,"inicio");
+ const inicio=respostaPorRotulo(payload,["datadeiniciodoestagio","datainiciodoestagio","datadeinicioestagio","datadeiniciodeestagio","datainiciodeestagio","iniciodeestagio","inicodoestagio","datainicialdoestagio","datainicialdeestagio","iniciodoestagio","dataqueiniciouestagio","periodoinicioestagio","datadeinicio","datainicio","inicioestagio","periodoinicio","inicio"])||respostaPorTipoDeData(payload,"inicio");
  const fim=respostaPorRotulo(payload,["datadeterminadoestagio","dataterminodoestagio","dataterminoestagio","datadeterminodeestagio","dataterminodeestagio","datadefimdeestagio","datafimdeestagio","fimdeestagio","terminodeestagio","datafinaldeestagio","terminodoestagio","datafinaldoestagio","datadefimdoestagio","datafimdoestagio","datadetermino","datatermino","datadefim","datafim","terminoestagio","finaldoestagio","periodofim","termino","fim"])||respostaPorTipoDeData(payload,"fim");
  return{coren:registro,data_inicio:inicio?formatarDataFormulario(inicio):"",data_fim:fim?formatarDataFormulario(fim):""};
 }

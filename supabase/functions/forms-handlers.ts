@@ -1,5 +1,6 @@
 import {resolverCursoFormulario,resolverPeriodoFormulario,buscarCampoFormulario,ValidacaoFormularioError} from "../../src/lib/forms-identificacao.ts";
 import {dataISO} from "../../src/lib/importacao.ts";
+import {extrairCamposDeclaracao} from "../../src/lib/declaracoes-form.ts";
 import {formsFailure,formsJson} from "./forms-http.ts";
 export type FormsAdmin={from:(table:string)=>any;rpc:(name:string,args:Record<string,unknown>)=>PromiseLike<{data:unknown;error:{message:string;code?:string}|null}>};
 const json= formsJson;
@@ -12,6 +13,12 @@ async function saveDocument(admin:FormsAdmin,request:Request,token:string,destin
   if(!iso)return json({error:"Confira as datas do formulário."},422);data[field]=iso;
  }
  if(destination==="declaracoes-resposta" && (String(data.supervisor??"").trim().length<2 || String(data.estagiario??"").trim().length<2))return json({error:"Informe o nome do supervisor."},422);
+ if(destination==="declaracoes"){
+  if(!data.data_inicio)return json({error:"Data de início do estágio não recebida. Confira a pergunta de início no formulário."},422);
+  if(!data.data_fim)return json({error:"Data de término do estágio não recebida. Confira a pergunta de término no formulário."},422);
+  const email=String(data.email??"").trim();
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return json({error:"Informe um e-mail válido do preceptor para enviar a declaração automaticamente."},422);
+ }
  if(data.data_inicio && data.data_fim && String(data.data_inicio)>String(data.data_fim))return json({error:"A data de término deve ser igual ou posterior à data de início."},422);
  const {data:saved,error}=await admin.rpc("registrar_documento_forms",{p_token:token,p_destino:destination,p_chave:request.headers.get("x-facesf-id"),p_hash:request.headers.get("x-facesf-source-hash"),p_dados:data});
  return error?formsFailure(error):json(saved);
@@ -282,18 +289,19 @@ if(modulosError) throw Error('Lookup unavailable');
             (!String(m.curso).trim() || normalizar(String(m.curso)) === cursoNorm),
         );
 
+        const camposDeclaracao = extrairCamposDeclaracao(payload);
         const registro = {
           nome,
           curso,
           modelo_chave: modeloChave,
-          coren: texto("registroprofissional", "registro", "coren", "crefito", "crn", "crp", "numerodoregistronoconselho", "numeroderegistronoconselho"),
+          coren: camposDeclaracao.coren,
           hospital: campoCad
             ? String(campoCad.nome_oficial || campoCad.nome_formulario)
             : campoForm,
-          data_inicio: texto("datainicio", "datadeinicio", "inicio", "periodoinicio", "datadeiniciodoestagio", "datainiciodoestagio", "iniciodoestagio", "inicodoestagio"),
-          data_fim: texto("datafim", "datadefim", "fim", "periodofim", "termino", "datadetermino", "datadeterminodoestagio", "datadefimdoestagio", "datafinaldoestagio", "terminodoestagio", "fimdoestagio"),
+          data_inicio: camposDeclaracao.data_inicio,
+          data_fim: camposDeclaracao.data_fim,
           carga_horaria:
-            texto("cargahoraria", "cargahorariadoestagio", "cargahorariatotal", "totaldehoras") || String(campoCad?.carga_horaria ?? "") || String(cfg["padrao_carga_horaria"] ?? ""),
+            texto("cargahoraria", "cargahorariapratica", "cargahorariadoestagio", "cargahorariatotal", "totaldehoras"),
           alunos: texto("alunos", "nomedosalunos", "nomedoaluno", "nomedoaalunoa", "nomedaaluna", "nomesdosalunos", "estudantes", "discentes", "nomedoestagiario", "nomedoestagiarioa", "nomedoaestagiarioa", "nomedaestagiaria", "nomecompletodoestagiario", "nomecompletodoestagiarioa"),
           email: texto("emaildopreceptor", "emaildopreceptora", "emaildoapreceptor", "emaildoapreceptora", "enderecodeemaildopreceptor", "enderecodeemaildopreceptora") || texto("email"),
           origem: "google_forms",

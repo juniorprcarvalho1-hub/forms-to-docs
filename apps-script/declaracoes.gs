@@ -112,7 +112,23 @@ function payloadFACESF_(response,props) {
     const title=r.getItem().getTitle().trim();
     const normalized=title.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
     if(!normalized || seen[normalized]){const e=new Error("Use títulos distintos nas perguntas.");e.facesfStatus=422;throw e;}
-    seen[normalized]=true;payload[title]=r.getResponse();
+    seen[normalized]=true;
+    let answer=r.getResponse();
+    const itemType=r.getItem().getType();
+    if(itemType===FormApp.ItemType.DATE){
+      if(answer instanceof Date && !isNaN(answer.getTime())){
+        answer=Utilities.formatDate(answer,Session.getScriptTimeZone(),"dd/MM/yyyy");
+      }else if(answer!==null && answer!==undefined){
+        answer=String(answer).trim();
+      }
+    }
+    payload[title]=answer;
+    // Envia também chaves canônicas para o sistema não depender da variação do título.
+    if(/(?:inicio|inicial|comeco|comecou)/.test(normalized) && /(?:estagio|periodo|atividade|pratica)/.test(normalized)){
+      payload.data_inicio=answer;
+    }else if(/(?:fim|termino|final|encerramento)/.test(normalized) && /(?:estagio|periodo|atividade|pratica)/.test(normalized)){
+      payload.data_fim=answer;
+    }
   });
   const email=response.getRespondentEmail();
   if(email && !seen.email && !seen.enderecodeemail)payload["Endereço de e-mail"]=email;

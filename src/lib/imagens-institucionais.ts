@@ -6,9 +6,10 @@ export function caminhoImagemInstitucionalPermitido(path:unknown):path is string
 }
 /** Somente arquivos estáticos institucionais conhecidos podem ser carregados fora do Storage. */
 export function tipoImagemLocalInstitucional(path:string):"image/png"|"image/jpeg"|null{
- return path==="/brand/facesf.png"?"image/png":path==="/brand/nupep-psicologia.jpg"?"image/jpeg":null;
+ return path==="/brand/facesf.png"?"image/png":path==="/brand/nupep-psicologia.jpg"?"image/jpeg":path==="/brand/nupes-transparente.png"?"image/png":null;
 }
 export function identificarImagemInstitucional(src:string,origin:string):ReferenciaImagem|null{
+ if(src.includes("/storage/v1/object/")&&src.includes("/conteudo/preceptoria-modelo-20261111-nupes.png"))return{kind:"local",src:"/brand/nupes-transparente.png"};
  if(tipoImagemLocalInstitucional(src))return{kind:"local",src};
  if(src.split("?")[0]===LEGACY_MARCA)return{kind:"local",src:"/brand/facesf.png"};
  try{

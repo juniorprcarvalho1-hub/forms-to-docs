@@ -271,7 +271,8 @@ export function RichEditor({
     setPainelImagemVisivel(Boolean(img) && mostrarPainel);
     atualizarCaixa(img);
     if (img) {
-      setLarguraImagem(img.offsetWidth || 240);\n      lerCorte(img);
+      setLarguraImagem(img.offsetWidth || 240);
+      lerCorte(img);
       const estilo = getComputedStyle(img);
       setDeslocamentoX(parseInt(estilo.left, 10) || 0);
       setDeslocamentoY(parseInt(estilo.top, 10) || 0);

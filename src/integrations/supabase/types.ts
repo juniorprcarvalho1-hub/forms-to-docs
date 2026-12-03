@@ -25,6 +25,7 @@ export type Database = {
           valor: number
           vencimento: string
         }
+        ComputedFields: never
         Insert: {
           cliente?: string
           id?: boolean
@@ -76,6 +77,7 @@ export type Database = {
           updated_at: string
           webhook_token: string
         }
+        ComputedFields: never
         Insert: {
           assinatura_url?: string | null
           cabecalho_html?: string
@@ -142,6 +144,7 @@ export type Database = {
           nome_formulario: string
           nome_oficial: string
         }
+        ComputedFields: never
         Insert: {
           area_estagio?: string
           created_at?: string
@@ -179,6 +182,7 @@ export type Database = {
           pdf_path: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           alunos?: string
           carga_horaria?: string
@@ -240,6 +244,7 @@ export type Database = {
           tipo_avaliacao: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           conteudo_html?: string | null
           created_at?: string
@@ -285,6 +290,7 @@ export type Database = {
           ip: string
           motivo: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -309,6 +315,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           chave: string
           created_at?: string
@@ -339,6 +346,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           chave: string
           created_at?: string
@@ -369,6 +377,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           chave: string
           created_at?: string
@@ -399,6 +408,7 @@ export type Database = {
           nome_formulario: string
           nome_oficial: string
         }
+        ComputedFields: never
         Insert: {
           area_estagio?: string
           carga_horaria?: string
@@ -450,6 +460,7 @@ export type Database = {
           registro_professor: string
           seguradora: string
         }
+        ComputedFields: never
         Insert: {
           ano: number
           apolice?: string
@@ -521,6 +532,7 @@ export type Database = {
           nome: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           curso: string
@@ -548,6 +560,7 @@ export type Database = {
           plano: string
           valor: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           data?: string
@@ -575,6 +588,7 @@ export type Database = {
           nome_oficial: string
           registro: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           curso?: string
@@ -599,6 +613,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]

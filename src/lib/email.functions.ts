@@ -1,4 +1,5 @@
 import { enviarDocumentoAutorizado, validarReferenciaEmail, type ReferenciaEmail } from "./email-documento";
+import { remetentePreceptoria } from "./email-preceptoria";
 import { comContaAtiva } from "./conta-ativa";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ControleDatabase } from "./controle-usuarios.db";
@@ -136,10 +137,13 @@ export const criarRascunhoEmailComPdf = createServerFn({ method: "POST" })
           "status_acesso_usuario",
           { p_ip: "" },
         ),
-      async () => enviarDocumentoAutorizado(data, {
+      async () => {
+      let curso = "";
+      return enviarDocumentoAutorizado(data, {
         carregar: async (tipo, id) => {
-          const result = await context.supabase.from(tipo).select("origem").eq("id", id).maybeSingle();
+          const result = await context.supabase.from(tipo).select("*").eq("id", id).maybeSingle();
           if (result.error) throw new Error("Documento indisponível.");
+          curso = String((result.data as { curso?: string } | null)?.curso ?? "");
           return result.data;
         },
         enviar: async () => {
@@ -153,7 +157,10 @@ export const criarRascunhoEmailComPdf = createServerFn({ method: "POST" })
           const anexo = data.pdfBase64.replace(/^data:[^,]+,/, "").replace(/\s/g, "");
           const nomeArquivo = data.nomeArquivo.replace(/[\r\n"]/g, "_");
           const nomeAscii = nomeArquivo.replace(/[^\x20-\x7E]/g, "_");
+          // Psicologia usa o alias próprio; os demais cursos seguem na conta conectada.
+          const remetente = remetentePreceptoria(curso);
           const mime = [
+            ...(remetente.alias ? [`From: ${cabecalho(remetente.nome)} <${remetente.email}>`] : []),
             `To: ${data.to}`,
             `Subject: ${cabecalho(data.assunto)}`,
             "MIME-Version: 1.0",
@@ -212,6 +219,7 @@ export const criarRascunhoEmailComPdf = createServerFn({ method: "POST" })
             url: `https://mail.google.com/mail/u/0/#drafts/${encodeURIComponent(resultado.id)}`,
           };
         },
-      }),
+      });
+      },
     ),
   );

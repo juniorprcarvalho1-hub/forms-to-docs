@@ -30,7 +30,7 @@ function documentoEmPagina(html: string) {
     html, body { margin: 0; width: 794px; background: #fff; }
     .pagina-a4 { width: 794px; min-height: 1123px; padding: 38px 48px; overflow: visible;
       background: #fff; color: #000; font-family: "Times New Roman", serif;
-      font-size: 14px; line-height: 1.35; }
+      font-size: 14px; line-height: 1.5; }
     h1 { font-size: 1.6em; } h2 { font-size: 1.35em; } h3 { font-size: 1.15em; }
     h1, h2, h3 { font-weight: 700; margin: .45em 0; }
     p { margin: 0 0 .4em; }

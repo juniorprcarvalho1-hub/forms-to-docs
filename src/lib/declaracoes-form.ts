@@ -6,7 +6,7 @@ function valorComoTexto(valor: unknown): string {
   if (valor instanceof Date && !Number.isNaN(valor.getTime())) return String(valor.getDate()).padStart(2,"0")+"/"+String(valor.getMonth()+1).padStart(2,"0")+"/"+valor.getFullYear();
   if (valor && typeof valor === "object") {
     const data=valor as Record<string,unknown>;
-    if(data.year!==undefined&&data.month!==undefined&&data.day!==undefined)return String(data.day).padStart(2,"0")+"/"+String(data.month).padStart(2,"0")+"/"+data.year;
+    if(data["year"]!==undefined&&data["month"]!==undefined&&data["day"]!==undefined)return String(data["day"]).padStart(2,"0")+"/"+String(data["month"]).padStart(2,"0")+"/"+String(data["year"]);
     for(const chave of ["value","resposta","answer","response"])if(data[chave]!==undefined)return valorComoTexto(data[chave]);
     return "";
   }
@@ -43,7 +43,7 @@ function respostaPorTipoDeData(payload:Record<string,unknown>,tipo:"inicio"|"fim
 }
 function formatarDataFormulario(valor:string){
  const texto=valor.trim(),br=texto.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/);
- if(br)return br[1].padStart(2,"0")+"/"+br[2].padStart(2,"0")+"/"+br[3];
+ if(br)return (br[1]??"").padStart(2,"0")+"/"+(br[2]??"").padStart(2,"0")+"/"+br[3];
  const iso=texto.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/);
  if(iso)return iso[3]+"/"+iso[2]+"/"+iso[1];
  const data=new Date(texto);

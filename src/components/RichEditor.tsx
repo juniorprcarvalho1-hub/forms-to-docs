@@ -25,6 +25,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Slider } from "@/components/ui/slider";
 import { EscalaA4 } from "@/components/PaginaA4";
 import { cn } from "@/lib/utils";
 import { uploadArquivo, urlAssinada, prepararImagensInstitucionais } from "@/lib/storage";
@@ -310,7 +311,7 @@ export function RichEditor({
     const objectPosition = img.style.objectPosition || "50% 50%";
     img.style.objectFit = "cover";
     img.style.objectPosition = objectPosition;
-    img.dataset.corte = JSON.stringify({ modo: "cover", objectPosition });
+    img.dataset["corte"] = JSON.stringify({ modo: "cover", objectPosition });
   }
 
   function alinharImagem(valor: "left" | "center" | "right") {
@@ -352,7 +353,7 @@ export function RichEditor({
     e.stopPropagation();
     selecionar(img, Boolean(imagemSelecionada));
     areaRef.current.focus({preventScroll:true});
-    arrasteRef.current = {img,modo,lado,pointerId:e.pointerId,x:e.clientX,y:e.clientY,antes:areaRef.current.innerHTML};
+    arrasteRef.current = {img,modo,...(lado?{lado}:{}),pointerId:e.pointerId,x:e.clientX,y:e.clientY,antes:areaRef.current.innerHTML};
     quadroRef.current.setPointerCapture(e.pointerId);
   }
 
@@ -609,7 +610,7 @@ export function RichEditor({
               max={794}
               step={5}
               value={[larguraImagem]}
-              onValueChange={(v) => ajustarImagem(v[0] ?? larguraImagem)}
+              onValueChange={(v: number[]) => ajustarImagem(v[0] ?? larguraImagem)}
             />
             <Input
               type="number"

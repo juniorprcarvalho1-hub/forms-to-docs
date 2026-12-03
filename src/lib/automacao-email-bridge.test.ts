@@ -37,3 +37,5 @@ test("Preceptoria usa o Gmail institucional, corpo formatado e nome do anexo", a
  expect(f.mime).toContain('filename="declaracao-preceptoria.pdf"');
  expect(f.mime.replace(/\r\n/g,"")).toContain(Buffer.from(f.envelope.corpo_html!,"utf8").toString("base64"));
 });
+
+test("preceptoria de Psicologia sai pela conta exclusiva",async()=>{const f=await fixture();Object.assign(f.envelope,{tipo:"declaracoes",curso:"Psicologia",assunto:"DECLARAÇÃO DE PRECEPTORIA.",corpo:"Prezado(a),",corpo_html:"<p>Prezado(a),</p>"});const r=await handleEmailBridge(f.request(),f.ports);expect(r.status).toBe(200);expect(f.mime).toContain("<clinicapsicologia.facesf@gmail.com>");expect(f.mime).not.toContain("<clinicasaudeintegrada.facesf@gmail.com>");});

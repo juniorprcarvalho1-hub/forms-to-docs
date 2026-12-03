@@ -399,8 +399,9 @@ export function RichEditor({
   }
 
   return (
-    <div className={cn("overflow-hidden rounded-lg border bg-card", className)}>
+    <div className={cn("overflow-visible rounded-lg border bg-card", className)}>
       <style>{'[data-editor-documento]:not([data-editor-desabilitado]) img { cursor: move; touch-action: none; }'}</style>
+      <div className="sticky top-16 z-40 bg-card/95 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-card/90">
       <fieldset disabled={disabled} className="flex flex-wrap items-center gap-1 border-b bg-muted/40 p-2" aria-label="Formatação do documento">
         <select
           aria-label="Fonte"
@@ -564,7 +565,8 @@ export function RichEditor({
       )}
 
       {imagemSelecionada && painelImagemVisivel && !disabled && (
-        <div className="space-y-3 border-b bg-accent/40 px-3 py-3">
+        <div className="max-h-[42vh] space-y-3 overflow-y-auto border-b bg-accent/95 px-3 py-3">
+          <div className="sticky top-0 z-10 border-b bg-accent/95 pb-2 text-sm font-semibold">Editar imagem selecionada</div>
           <div className="flex flex-wrap items-center gap-3">
             <Label className="text-xs">Largura</Label>
             <Slider
@@ -652,6 +654,8 @@ export function RichEditor({
           </p>
         </div>
       )}
+
+      </div>
 
       <div className="bg-muted/30 p-4">
         <EscalaA4>

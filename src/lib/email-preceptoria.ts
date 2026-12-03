@@ -26,7 +26,7 @@ export function mensagemEmailPreceptoria(dados: DadosPreceptoria) {
       "Equipe CELC/", "Millena Marília Canário Cabral e Sousa", "Coordenadora NuPEP/NuPES", clinica,
       faculdade, credenciamento, psicologia, endereco, cadastro,
     ].join("\n"),
-    corpo_html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#202124;line-height:1.4">
+    corpo_html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#202124;line-height:1.5">
       <p style="margin:0 0 18px">${saudacaoHtml}</p>
       <p style="margin:0 0 18px">${mensagem}</p>
       <p style="margin:0 0 18px">${agradecimento}</p>

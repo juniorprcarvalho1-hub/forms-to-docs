@@ -117,6 +117,9 @@ export function RichEditor({
   const [larguraImagem, setLarguraImagem] = useState(240);
   const [deslocamentoX, setDeslocamentoX] = useState(0);
   const [deslocamentoY, setDeslocamentoY] = useState(0);
+  const [modoCorte, setModoCorte] = useState<"contain" | "cover">("contain");
+  const [posicaoCorteX, setPosicaoCorteX] = useState(50);
+  const [posicaoCorteY, setPosicaoCorteY] = useState(50);
 
   useEffect(() => {
     const area = areaRef.current;
@@ -268,7 +271,7 @@ export function RichEditor({
     setPainelImagemVisivel(Boolean(img) && mostrarPainel);
     atualizarCaixa(img);
     if (img) {
-      setLarguraImagem(img.offsetWidth || 240);
+      setLarguraImagem(img.offsetWidth || 240);\n      lerCorte(img);
       const estilo = getComputedStyle(img);
       setDeslocamentoX(parseInt(estilo.left, 10) || 0);
       setDeslocamentoY(parseInt(estilo.top, 10) || 0);
@@ -305,6 +308,41 @@ export function RichEditor({
     const livre = prepararImagemLivre(imagemSelecionada, areaRef.current);
     aplicar(imagemSelecionada, alterarTamanhoImagem(livre.caixa, px, livre.limites));
     emitir();
+  }
+
+  function aplicarCorte(mudancas: Partial<{ modo: "contain" | "cover"; x: number; y: number }>) {
+    if (!imagemSelecionada) return;
+    const modo = mudancas.modo ?? modoCorte;
+    const x = mudancas.x ?? posicaoCorteX;
+    const y = mudancas.y ?? posicaoCorteY;
+    setModoCorte(modo);
+    setPosicaoCorteX(x);
+    setPosicaoCorteY(y);
+    imagemSelecionada.style.objectFit = modo;
+    imagemSelecionada.style.objectPosition = x + "% " + y + "%";
+    imagemSelecionada.dataset.corte = JSON.stringify({ modo, x, y });
+    emitir();
+  }
+
+  function alterarAlturaImagem(px: number) {
+    if (!imagemSelecionada || !Number.isFinite(px) || px <= 0) return;
+    imagemSelecionada.style.height = Math.max(20, Math.min(1200, px)) + "px";
+    imagemSelecionada.style.objectFit = modoCorte;
+    atualizarCaixa(imagemSelecionada);
+    emitir();
+  }
+
+  function lerCorte(img: HTMLImageElement) {
+    try {
+      const corte = JSON.parse(img.dataset.corte || "{}") as { modo?: "contain" | "cover"; x?: number; y?: number };
+      setModoCorte(corte.modo === "cover" ? "cover" : "contain");
+      setPosicaoCorteX(Number.isFinite(corte.x) ? Number(corte.x) : 50);
+      setPosicaoCorteY(Number.isFinite(corte.y) ? Number(corte.y) : 50);
+    } catch {
+      setModoCorte(img.style.objectFit === "cover" ? "cover" : "contain");
+      setPosicaoCorteX(50);
+      setPosicaoCorteY(50);
+    }
   }
 
   function alinharImagem(valor: "left" | "center" | "right") {
@@ -587,6 +625,32 @@ export function RichEditor({
               onChange={(e) => ajustarImagem(Number(e.target.value) || larguraImagem)}
             />
             <span className="text-xs text-muted-foreground">px</span>
+          </div>
+
+          <div className="grid gap-2 rounded-md border bg-background/70 p-3 sm:grid-cols-2">
+            <label className="space-y-1 text-xs font-medium">
+              Modo de corte
+              <select aria-label="Modo de corte da imagem" className="h-8 w-full rounded-md border bg-background px-2 text-xs"
+                value={modoCorte} onChange={(e) => aplicarCorte({ modo: e.target.value as "contain" | "cover" })}>
+                <option value="contain">Imagem inteira</option>
+                <option value="cover">Cortar para preencher</option>
+              </select>
+            </label>
+            <label className="space-y-1 text-xs font-medium">
+              Altura do quadro (px)
+              <Input aria-label="Altura do quadro da imagem" type="number" className="h-8 w-full" min={20} max={1200}
+                value={imagemSelecionada?.offsetHeight || ""} onChange={(e) => alterarAlturaImagem(Number(e.target.value))} />
+            </label>
+            <label className="space-y-1 text-xs">
+              Enquadramento horizontal ({posicaoCorteX}%)
+              <Slider aria-label="Enquadramento horizontal" min={0} max={100} step={1} value={[posicaoCorteX]}
+                disabled={modoCorte !== "cover"} onValueChange={(v) => aplicarCorte({ x: v[0] ?? 50 })} />
+            </label>
+            <label className="space-y-1 text-xs">
+              Enquadramento vertical ({posicaoCorteY}%)
+              <Slider aria-label="Enquadramento vertical" min={0} max={100} step={1} value={[posicaoCorteY]}
+                disabled={modoCorte !== "cover"} onValueChange={(v) => aplicarCorte({ y: v[0] ?? 50 })} />
+            </label>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

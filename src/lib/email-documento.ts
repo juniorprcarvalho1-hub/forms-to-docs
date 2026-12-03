@@ -7,13 +7,14 @@ export function validarReferenciaEmail(input:unknown):ReferenciaEmail{
   throw new Error("Recarregue o sistema antes de enviar o documento.");
  return{tipoDocumento:tipo,registroId:id,automatico};
 }
-export async function enviarDocumentoAutorizado<T>(input:unknown,deps:{carregar:(tipo:ReferenciaEmail["tipoDocumento"],id:string)=>Promise<{origem:string}|null>;enviar:()=>Promise<T>}):Promise<T>{
+export type DocumentoAutorizado={origem:string;curso?:string|null};
+export async function enviarDocumentoAutorizado<T>(input:unknown,deps:{carregar:(tipo:ReferenciaEmail["tipoDocumento"],id:string)=>Promise<DocumentoAutorizado|null>;enviar:(documento:DocumentoAutorizado)=>Promise<T>}):Promise<T>{
  const ref=validarReferenciaEmail(input);
  if(ref.tipoDocumento==="declaracoes_resposta")throw new Error("Recarregue a página e solicite o envio no andamento do documento.");
  if(ref.automatico)throw new Error("O envio automático é processado pela fila do servidor. Recarregue a página.");
- let documento:{origem:string}|null;
+ let documento:DocumentoAutorizado|null;
  try{documento=await deps.carregar(ref.tipoDocumento,ref.registroId);}catch{throw new Error("Não foi possível verificar o documento para envio.");}
  if(!documento)throw new Error("Documento não encontrado ou sem permissão.");
  if(ref.automatico&&documento.origem==="lovable_migracao")throw new Error("Este documento histórico só pode ser enviado por uma ação manual.");
- return deps.enviar();
+ return deps.enviar(documento);
 }

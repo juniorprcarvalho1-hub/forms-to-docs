@@ -1,4 +1,6 @@
 import { enviarDocumentoAutorizado, validarReferenciaEmail, type ReferenciaEmail } from "./email-documento";
+import { cursoPsicologia, EMAIL_PSICOLOGIA_FACESF, NOME_PSICOLOGIA_FACESF } from "./email-preceptoria";
+import { enviarMimeGmailPsicologia } from "./gmail-psicologia.server";
 import { comContaAtiva } from "./conta-ativa";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ControleDatabase } from "./controle-usuarios.db";
@@ -44,25 +46,29 @@ export const enviarEmailComPdf = createServerFn({ method: "POST" })
         ),
       async () => enviarDocumentoAutorizado(data, {
         carregar: async (tipo, id) => {
-          const result = await context.supabase.from(tipo).select("origem").eq("id", id).maybeSingle();
+          const result = tipo === "declaracoes"
+            ? await context.supabase.from("declaracoes").select("origem,curso").eq("id", id).maybeSingle()
+            : await context.supabase.from("declaracoes_resposta").select("origem").eq("id", id).maybeSingle();
           if (result.error) throw new Error("Documento indisponível.");
           return result.data;
         },
-        enviar: async () => {
+        enviar: async (documento) => {
         if(data.tipoDocumento==="declaracoes_resposta"){
           const {error}=await (context.supabase as unknown as SupabaseClient<any>).rpc("automacao_pedir_envio",{p_documento:data.registroId});
           if(error)throw new Error("Não foi possível agendar o envio. Confira o andamento do documento.");
           return {enviado:false as const,agendado:true as const};
         }
+        const psicologia = data.tipoDocumento === "declaracoes" && cursoPsicologia(documento.curso);
         const lovableKey = process.env["LOVABLE_API_KEY"];
         const gmailKey = process.env["GOOGLE_MAIL_API_KEY"];
-        if (!lovableKey || !gmailKey) {
+        if (!psicologia && (!lovableKey || !gmailKey)) {
           throw new Error("A conta de e-mail do sistema não está conectada.");
         }
 
         const limite = `lim_${Math.random().toString(36).slice(2)}`;
         const anexo = data.pdfBase64.replace(/^data:[^,]+,/, "");
         const mime = [
+          ...(psicologia ? [`From: ${cabecalho(NOME_PSICOLOGIA_FACESF)} <${EMAIL_PSICOLOGIA_FACESF}>`] : []),
           `To: ${data.to}`,
           `Subject: ${cabecalho(data.assunto)}`,
           "MIME-Version: 1.0",
@@ -86,6 +92,11 @@ export const enviarEmailComPdf = createServerFn({ method: "POST" })
         ].join("\r\n");
 
         const raw = base64Utf8(mime).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+        if (psicologia) {
+          await enviarMimeGmailPsicologia(raw);
+          return { enviado: true as const };
+        }
 
         const resposta = await fetch(`${GATEWAY}/users/me/messages/send`, {
           method: "POST",

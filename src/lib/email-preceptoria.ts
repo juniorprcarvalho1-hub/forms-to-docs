@@ -3,12 +3,15 @@ export const EMAIL_CLINICA_FACESF = "clinicasaudeintegrada.facesf@gmail.com";
 export const NOME_CLINICA_FACESF = "Clínica Saúde Integrada CELC";
 export const EMAIL_PSICOLOGIA_FACESF = "clinicapsicologia.facesf@gmail.com";
 export const NOME_PSICOLOGIA_FACESF = "Clínica de Psicologia FACESF";
-/** Remetente das Declarações de Preceptoria: Psicologia usa conta exclusiva (alias "Enviar como" na conta Gmail conectada). */
+export function cursoPsicologia(curso?: string | null) {
+  return String(curso ?? "").toLowerCase().includes("psico");
+}
+
+/** Psicologia usa a conta Gmail independente; Clínica mantém a conexão principal. */
 export function remetentePreceptoria(curso?: string | null) {
-  const c = String(curso ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  return c.includes("psico")
-    ? { email: EMAIL_PSICOLOGIA_FACESF, nome: NOME_PSICOLOGIA_FACESF, alias: true }
-    : { email: EMAIL_CLINICA_FACESF, nome: NOME_CLINICA_FACESF, alias: false };
+  return cursoPsicologia(curso)
+    ? { email: EMAIL_PSICOLOGIA_FACESF, nome: NOME_PSICOLOGIA_FACESF, alias: false, oauth: true }
+    : { email: EMAIL_CLINICA_FACESF, nome: NOME_CLINICA_FACESF, alias: false, oauth: false };
 }
 
 export function mensagemEmailPreceptoria(dados: DadosPreceptoria) {

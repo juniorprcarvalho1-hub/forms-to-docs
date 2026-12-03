@@ -1,12 +1,12 @@
 import {bytesBase64} from "./automacao-bytes.ts";
 import {ErroAutomacao} from "./automacao-erros.ts";
-import {remetentePreceptoria} from "./email-preceptoria.ts";
+import {cursoPsicologia,remetentePreceptoria} from "./email-preceptoria.ts";
 export type EnvelopeEmail={tipo?:"declaracoes"|"declaracoes_resposta";curso?:string;corpo_html?:string;job_id:string;to:string;message_id:string;assunto:string;corpo:string;pdf_url:string;pdf_sha256:string};
-export type EmailBridgePorts={configurado:boolean;consumir:(ticket:string)=>Promise<EnvelopeEmail|null>;lerPdf:(envelope:EnvelopeEmail)=>Promise<Uint8Array>;autorizar:(ticket:string)=>Promise<boolean>;enviarMime:(raw:string,remetente?:string)=>Promise<{id:string}>};
+export type EmailBridgePorts={configurado:boolean;consumir:(ticket:string)=>Promise<EnvelopeEmail|null>;lerPdf:(envelope:EnvelopeEmail)=>Promise<Uint8Array>;autorizar:(ticket:string)=>Promise<boolean>;enviarMime:(raw:string,remetente?:string,psicologia?:boolean)=>Promise<{id:string}>};
 const json=(body:unknown,status=200)=>Response.json(body,{status,headers:{"cache-control":"no-store"}});
 function validarEnvelope(e:EnvelopeEmail|null):e is EnvelopeEmail{
  if(!e||(e.tipo!==undefined&&e.tipo!=="declaracoes"&&e.tipo!=="declaracoes_resposta")||
-  (e.tipo==="declaracoes"&&(typeof e.corpo_html!=="string"||!e.corpo_html.trim()||e.corpo_html.length>30000))||
+  (e.tipo==="declaracoes"&&(typeof e.corpo_html!=="string"||!e.corpo_html.trim()||e.corpo_html.length>30000||typeof e.curso!=="string"||e.curso.length>200))||
   typeof e.job_id!=="string"||!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(e.job_id)||
   typeof e.to!=="string"||e.to.length>254||!/^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(e.to)||
   e.message_id!=="<facesf."+e.job_id+"@sintegradocursosfacesf.com.br>"||
@@ -69,7 +69,9 @@ export async function handleEmailBridge(request:Request,ports:EmailBridgePorts):
   if(hash!==envelope.pdf_sha256)throw new ErroAutomacao("pdf_invalido");
   const raw=mimeMensagem(envelope,bytes);
   if(!await ports.autorizar(ticket))return json({codigo:"ticket_invalido",incerto:false},401);
-  sending=true;const receipt=await ports.enviarMime(raw,envelope.tipo==="declaracoes"&&!remetentePreceptoria(envelope.curso).alias?remetentePreceptoria(envelope.curso).email:undefined);
+  const sender=envelope.tipo==="declaracoes"?remetentePreceptoria(envelope.curso):undefined;
+  const psicologia=envelope.tipo==="declaracoes"&&cursoPsicologia(envelope.curso);
+  sending=true;const receipt=await ports.enviarMime(raw,sender&&!psicologia?sender.email:undefined,psicologia);
   if(!receipt||typeof receipt.id!=="string"||!/^[A-Za-z0-9_-]{1,256}$/.test(receipt.id))throw new ErroAutomacao("gmail_indisponivel",true);
   return json({id:receipt.id});
  }catch(error){

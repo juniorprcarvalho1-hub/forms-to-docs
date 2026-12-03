@@ -25,7 +25,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Slider } from "@/components/ui/slider";
 import { EscalaA4 } from "@/components/PaginaA4";
 import { cn } from "@/lib/utils";
 import { uploadArquivo, urlAssinada, prepararImagensInstitucionais } from "@/lib/storage";
@@ -103,8 +102,8 @@ export function RichEditor({
   const selecaoRef = useRef<Range | null>(null);
   const quadroRef = useRef<HTMLDivElement>(null);
   const arrasteRef = useRef<{
-    img: HTMLImageElement; modo: "mover" | "tamanho"; pointerId: number;
-    x: number; y: number; antes: string;
+    img: HTMLImageElement; modo: "mover" | "tamanho" | "corte"; lado?: "esquerda" | "direita" | "cima" | "baixo";
+    pointerId: number; x: number; y: number; antes: string;
     livre?: { caixa: CaixaImagem; escala: number; limites: LimitesPagina };
   } | null>(null);
   const [caixaSelecionada, setCaixaSelecionada] = useState<CaixaImagem | null>(null);
@@ -117,9 +116,6 @@ export function RichEditor({
   const [larguraImagem, setLarguraImagem] = useState(240);
   const [deslocamentoX, setDeslocamentoX] = useState(0);
   const [deslocamentoY, setDeslocamentoY] = useState(0);
-  const [modoCorte, setModoCorte] = useState<"contain" | "cover">("contain");
-  const [posicaoCorteX, setPosicaoCorteX] = useState(50);
-  const [posicaoCorteY, setPosicaoCorteY] = useState(50);
 
   useEffect(() => {
     const area = areaRef.current;
@@ -272,7 +268,6 @@ export function RichEditor({
     atualizarCaixa(img);
     if (img) {
       setLarguraImagem(img.offsetWidth || 240);
-      lerCorte(img);
       const estilo = getComputedStyle(img);
       setDeslocamentoX(parseInt(estilo.left, 10) || 0);
       setDeslocamentoY(parseInt(estilo.top, 10) || 0);
@@ -311,39 +306,11 @@ export function RichEditor({
     emitir();
   }
 
-  function aplicarCorte(mudancas: Partial<{ modo: "contain" | "cover"; x: number; y: number }>) {
-    if (!imagemSelecionada) return;
-    const modo = mudancas.modo ?? modoCorte;
-    const x = mudancas.x ?? posicaoCorteX;
-    const y = mudancas.y ?? posicaoCorteY;
-    setModoCorte(modo);
-    setPosicaoCorteX(x);
-    setPosicaoCorteY(y);
-    imagemSelecionada.style.objectFit = modo;
-    imagemSelecionada.style.objectPosition = x + "% " + y + "%";
-    imagemSelecionada.dataset.corte = JSON.stringify({ modo, x, y });
-    emitir();
-  }
-
-  function alterarAlturaImagem(px: number) {
-    if (!imagemSelecionada || !Number.isFinite(px) || px <= 0) return;
-    imagemSelecionada.style.height = Math.max(20, Math.min(1200, px)) + "px";
-    imagemSelecionada.style.objectFit = modoCorte;
-    atualizarCaixa(imagemSelecionada);
-    emitir();
-  }
-
-  function lerCorte(img: HTMLImageElement) {
-    try {
-      const corte = JSON.parse(img.dataset.corte || "{}") as { modo?: "contain" | "cover"; x?: number; y?: number };
-      setModoCorte(corte.modo === "cover" ? "cover" : "contain");
-      setPosicaoCorteX(Number.isFinite(corte.x) ? Number(corte.x) : 50);
-      setPosicaoCorteY(Number.isFinite(corte.y) ? Number(corte.y) : 50);
-    } catch {
-      setModoCorte(img.style.objectFit === "cover" ? "cover" : "contain");
-      setPosicaoCorteX(50);
-      setPosicaoCorteY(50);
-    }
+  function garantirRecorte(img: HTMLImageElement) {
+    const objectPosition = img.style.objectPosition || "50% 50%";
+    img.style.objectFit = "cover";
+    img.style.objectPosition = objectPosition;
+    img.dataset.corte = JSON.stringify({ modo: "cover", objectPosition });
   }
 
   function alinharImagem(valor: "left" | "center" | "right") {
@@ -371,14 +338,21 @@ export function RichEditor({
     emitir();
   }
 
-  function iniciarArraste(e: React.PointerEvent, modo: "mover" | "tamanho" = "mover") {
+  function iniciarArraste(
+    e: React.PointerEvent,
+    modo: "mover" | "tamanho" | "corte" = "mover",
+    lado?: "esquerda" | "direita" | "cima" | "baixo",
+  ) {
     if (disabled || e.button !== 0 || !areaRef.current || !quadroRef.current) return;
-    const img = modo === "tamanho" ? imagemSelecionada : e.target instanceof HTMLImageElement ? e.target : null;
+    const img = modo === "tamanho" || modo === "corte"
+      ? imagemSelecionada
+      : e.target instanceof HTMLImageElement ? e.target : null;
     if (!img || !areaRef.current.contains(img)) return;
     e.preventDefault();
+    e.stopPropagation();
     selecionar(img, Boolean(imagemSelecionada));
     areaRef.current.focus({preventScroll:true});
-    arrasteRef.current = {img,modo,pointerId:e.pointerId,x:e.clientX,y:e.clientY,antes:areaRef.current.innerHTML};
+    arrasteRef.current = {img,modo,lado,pointerId:e.pointerId,x:e.clientX,y:e.clientY,antes:areaRef.current.innerHTML};
     quadroRef.current.setPointerCapture(e.pointerId);
   }
 
@@ -389,11 +363,32 @@ export function RichEditor({
     if (!a.livre && Math.hypot(dx,dy)<3) return;
     if (!a.livre) a.livre=prepararImagemLivre(a.img,areaRef.current);
     const {caixa,escala,limites}=a.livre;
-    if (a.modo === "mover") aplicar(a.img,limitarImagem(caixa,dx,dy,escala,limites));
-    else {
+    if (a.modo === "mover") {
+      aplicar(a.img, limitarImagem(caixa, dx, dy, escala, limites));
+    } else if (a.modo === "tamanho") {
       const porY=dy*caixa.width/Math.max(1,caixa.height);
       const delta=Math.abs(dx)>=Math.abs(porY)?dx:porY;
       aplicar(a.img,alterarTamanhoImagem(caixa,caixa.width+delta/escala,limites));
+    } else {
+      const min = 20;
+      const deltaX = dx / Math.max(1, escala);
+      const deltaY = dy / Math.max(1, escala);
+      const proxima = { ...caixa };
+      if (a.lado === "esquerda") {
+        const novoX = Math.max(0, Math.min(caixa.x + caixa.width - min, caixa.x + deltaX));
+        proxima.x = novoX;
+        proxima.width = caixa.width + caixa.x - novoX;
+      } else if (a.lado === "direita") {
+        proxima.width = Math.max(min, Math.min(limites.width - caixa.x, caixa.width + deltaX));
+      } else if (a.lado === "cima") {
+        const novoY = Math.max(0, Math.min(caixa.y + caixa.height - min, caixa.y + deltaY));
+        proxima.y = novoY;
+        proxima.height = caixa.height + caixa.y - novoY;
+      } else if (a.lado === "baixo") {
+        proxima.height = Math.max(min, Math.min(limites.height - caixa.y, caixa.height + deltaY));
+      }
+      aplicar(a.img, proxima);
+      garantirRecorte(a.img);
     }
   }
 
@@ -628,32 +623,6 @@ export function RichEditor({
             <span className="text-xs text-muted-foreground">px</span>
           </div>
 
-          <div className="grid gap-2 rounded-md border bg-background/70 p-3 sm:grid-cols-2">
-            <label className="space-y-1 text-xs font-medium">
-              Modo de corte
-              <select aria-label="Modo de corte da imagem" className="h-8 w-full rounded-md border bg-background px-2 text-xs"
-                value={modoCorte} onChange={(e) => aplicarCorte({ modo: e.target.value as "contain" | "cover" })}>
-                <option value="contain">Imagem inteira</option>
-                <option value="cover">Cortar para preencher</option>
-              </select>
-            </label>
-            <label className="space-y-1 text-xs font-medium">
-              Altura do quadro (px)
-              <Input aria-label="Altura do quadro da imagem" type="number" className="h-8 w-full" min={20} max={1200}
-                value={imagemSelecionada?.offsetHeight || ""} onChange={(e) => alterarAlturaImagem(Number(e.target.value))} />
-            </label>
-            <label className="space-y-1 text-xs">
-              Enquadramento horizontal ({posicaoCorteX}%)
-              <Slider aria-label="Enquadramento horizontal" min={0} max={100} step={1} value={[posicaoCorteX]}
-                disabled={modoCorte !== "cover"} onValueChange={(v) => aplicarCorte({ x: v[0] ?? 50 })} />
-            </label>
-            <label className="space-y-1 text-xs">
-              Enquadramento vertical ({posicaoCorteY}%)
-              <Slider aria-label="Enquadramento vertical" min={0} max={100} step={1} value={[posicaoCorteY]}
-                disabled={modoCorte !== "cover"} onValueChange={(v) => aplicarCorte({ y: v[0] ?? 50 })} />
-            </label>
-          </div>
-
           <div className="flex flex-wrap items-center gap-2">
             <Label className="text-xs">Posição</Label>
             <Button type="button" size="sm" variant="outline" onClick={() => alinharImagem("left")}>
@@ -756,11 +725,24 @@ export function RichEditor({
             <div aria-hidden={false} style={{
               position:"absolute",left:caixaSelecionada.x,top:caixaSelecionada.y,
               width:caixaSelecionada.width,height:caixaSelecionada.height,
-              border:"1px solid #88181d",pointerEvents:"none",
+              border:"2px solid #2563eb",pointerEvents:"none",
             }}>
+              {([
+                ["esquerda", {left:-6,top:"50%",transform:"translateY(-50%)",cursor:"ew-resize"}],
+                ["direita", {right:-6,top:"50%",transform:"translateY(-50%)",cursor:"ew-resize"}],
+                ["cima", {left:"50%",top:-6,transform:"translateX(-50%)",cursor:"ns-resize"}],
+                ["baixo", {left:"50%",bottom:-6,transform:"translateX(-50%)",cursor:"ns-resize"}],
+              ] as const).map(([lado, posicao]) => (
+                <button key={lado} type="button" aria-label={"Recortar pela " + lado}
+                  title="Arraste para recortar"
+                  onPointerDown={(e) => iniciarArraste(e, "corte", lado)}
+                  style={{position:"absolute",...posicao,width:12,height:12,padding:0,
+                    background:"#2563eb",border:"2px solid white",borderRadius:3,
+                    pointerEvents:"auto",touchAction:"none"}} />
+              ))}
               <button type="button" aria-label="Redimensionar imagem" title="Arraste para redimensionar"
                 onPointerDown={(e) => iniciarArraste(e,"tamanho")}
-                style={{position:"absolute",right:-7,bottom:-7,width:14,height:14,padding:0,
+                style={{position:"absolute",right:-7,bottom:-7,width:12,height:12,padding:0,
                   background:"#88181d",border:"2px solid white",borderRadius:2,
                   cursor:"nwse-resize",pointerEvents:"auto",touchAction:"none"}} />
             </div>

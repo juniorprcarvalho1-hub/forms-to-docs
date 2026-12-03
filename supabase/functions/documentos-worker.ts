@@ -68,7 +68,7 @@ Deno.serve(req=>handleWorkerRequest(req,{
   const mensagem=j.tipo==="declaracoes"
    ? mensagemEmailPreceptoria(j.snapshot.documento)
    : mensagemEmailResposta(j.snapshot.documento as DeclaracaoResposta);
-  return{tipo:j.tipo,...(j.tipo==="declaracoes"?{curso:String(j.snapshot.documento?.curso??"")}:{}),job_id:j.id,to:j.email_destino,message_id:"<facesf."+j.id+"@sintegradocursosfacesf.com.br>",...mensagem,pdf_url:data.signedUrl,pdf_sha256:j.pdf_sha256};
+  return{tipo:j.tipo,job_id:j.id,to:j.email_destino,message_id:"<facesf."+j.id+"@sintegradocursosfacesf.com.br>",...mensagem,pdf_url:data.signedUrl,pdf_sha256:j.pdf_sha256};
  },
  autorizarEmail:async ticket=>!!(await rpc("automacao_consumir_ticket_email",{p_ticket:ticket,p_enviar:true}))?.autorizado,
 }));

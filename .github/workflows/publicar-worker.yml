@@ -5,6 +5,7 @@ on:
     paths:
       - "supabase/functions/**"
       - "src/lib/**"
+      - ".github/workflows/publicar-worker.yml"
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,4 +35,4 @@ jobs:
             echo "::error::Cadastre o segredo SUPABASE_ACCESS_TOKEN no repositório."
             exit 1
           fi
-          supabase functions deploy documentos-worker --project-ref auxsyadqijcjngmujagx --use-api
+          supabase functions deploy documentos-worker --project-ref auxsyadqijcjngmujagx --use-api --yes

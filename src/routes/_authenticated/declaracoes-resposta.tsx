@@ -327,7 +327,7 @@ function DeclaracoesRespostaPage() {
             ))}
             {!isLoading && filtrados.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6 + Number(recorte.selecionando)} className="py-12 text-center text-muted-foreground">
+                <TableCell colSpan={5 + Number(recorte.selecionando)} className="py-12 text-center text-muted-foreground">
                   Nenhuma declaração encontrada.
                 </TableCell>
               </TableRow>

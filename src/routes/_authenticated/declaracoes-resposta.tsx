@@ -262,7 +262,6 @@ function DeclaracoesRespostaPage() {
               <TableHead className="hidden md:table-cell">Estagiário(a)</TableHead>
               <TableHead className="hidden lg:table-cell">Curso</TableHead>
               <TableHead className="w-40">Avaliação</TableHead>
-              <TableHead className="w-32">Envio</TableHead>
               <TableHead className="w-64 text-right">Ações</TableHead>
             </TableRow>
           </TableHeader>
@@ -280,9 +279,6 @@ function DeclaracoesRespostaPage() {
                   {NOMES_CURSO[d.modelo_chave] ?? d.curso}
                 </TableCell>
                 <TableCell className="text-sm text-muted-foreground">{d.tipo_avaliacao}</TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  {d.email_enviado_em ? "Enviada" : "Pendente"}
-                </TableCell>
                 <TableCell className="text-right whitespace-nowrap">
                   <Button variant="ghost" size="icon" title="Visualizar" onClick={() => abrirVisualizacao(d)}>
                     <Eye className="size-4" />
@@ -331,7 +327,7 @@ function DeclaracoesRespostaPage() {
             ))}
             {!isLoading && filtrados.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6 + Number(recorte.selecionando)} className="py-12 text-center text-muted-foreground">
+                <TableCell colSpan={5 + Number(recorte.selecionando)} className="py-12 text-center text-muted-foreground">
                   Nenhuma declaração encontrada.
                 </TableCell>
               </TableRow>

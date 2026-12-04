@@ -1,4 +1,4 @@
-type DadosPreceptoria = { nome: string; data_inicio?: string; data_emissao?: string };
+type DadosPreceptoria = { nome: string; data_inicio?: string; data_emissao?: string; curso?: string };
 export const EMAIL_CLINICA_FACESF = "clinicasaudeintegrada.facesf@gmail.com";
 export const NOME_CLINICA_FACESF = "Clínica Saúde Integrada CELC";
 export const EMAIL_PSICOLOGIA_FACESF = "clinicapsicologia.facesf@gmail.com";
@@ -20,7 +20,10 @@ export function mensagemEmailPreceptoria(dados: DadosPreceptoria) {
   const mensagem = "Encaminhamos, em anexo, a Declaração de Preceptoria referente ao Estágio Curricular Supervisionado do semestre letivo 2026.2.";
   const agradecimento = "Agradecemos pela parceria, disponibilidade e contribuição no processo de formação acadêmica e profissional dos nossos estudantes.";
   const esclarecimentos = "Permanecemos à disposição para eventuais esclarecimentos.";
-  const clinica = "Clínica-Escola Dr. Ênio Lustosa Cantarelli";
+  // Psicologia assina pela própria clínica-escola; os demais cursos mantêm a CELC.
+  const ehPsicologia = remetentePreceptoria(dados.curso).alias;
+  const equipe = ehPsicologia ? "Equipe COLC/" : "Equipe CELC/";
+  const clinica = ehPsicologia ? "Clínica Escola Professor Olegário Lustosa Cantarelli" : "Clínica-Escola Dr. Ênio Lustosa Cantarelli";
   const faculdade = "Faculdade de Ciências Humanas e Exatas do Sertão do São Francisco - FACESF";
   const credenciamento = "Credenciada pela Portaria Min. Nº 664, de 06/07/2007 – Pub. no D.O.U. de 09/07/2007";
   const psicologia = "Curso de Psicologia autorizado pela Portaria Min. Nº 583 de 17/08/2015 – Pub. no D.O.U. de 18/08/2015";
@@ -32,7 +35,7 @@ export function mensagemEmailPreceptoria(dados: DadosPreceptoria) {
     assunto: "DECLARAÇÃO DE PRECEPTORIA.",
     corpo: [
       saudacao, "", mensagem, "", agradecimento, "", esclarecimentos, "", "Atenciosamente,",
-      "Equipe CELC/", "Millena Marília Canário Cabral e Sousa", "Coordenadora NuPEP/NuPES", clinica,
+      equipe, "Millena Marília Canário Cabral e Sousa", "Coordenadora NuPEP/NuPES", clinica,
       faculdade, credenciamento, psicologia, endereco, cadastro,
     ].join("\n"),
     corpo_html: `<div style="font-family:Arial,sans-serif;font-size:15px;color:#202124;line-height:1.5">
@@ -41,7 +44,7 @@ export function mensagemEmailPreceptoria(dados: DadosPreceptoria) {
       <p style="margin:0 0 18px">${agradecimento}</p>
       <p style="margin:0 0 18px">${esclarecimentos}</p>
       <p style="margin:0 0 18px">Atenciosamente,</p>
-      <div>Equipe CELC/<br><strong style="color:#0000ff">Millena Marília Canário Cabral e Sousa<br>Coordenadora NuPEP/NuPES</strong><br>${clinica}</div>
+      <div>${equipe}<br><strong style="color:#0000ff">Millena Marília Canário Cabral e Sousa<br>Coordenadora NuPEP/NuPES</strong><br>${clinica}</div>
       <div style="text-align:center">
         <div>${faculdade}</div>
         <div style="color:#8a4200;font-size:10px">${credenciamento}<br>${psicologia}</div>

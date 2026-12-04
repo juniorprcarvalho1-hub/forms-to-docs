@@ -22,6 +22,8 @@ export function AndamentoDocumento({tipo,id}:{tipo:"oficios"|"declaracoes"|"decl
  if(query.isError)return <button type="button" onClick={()=>void query.refetch()} className="text-xs underline">Andamento indisponível. Tentar novamente</button>;
  if(!query.data)return null;
  const a=projetarAndamento(query.data);
+ // Declarações de resposta: envio pausado, então a lista mostra somente a situação do PDF.
+ if(tipo==="declaracoes_resposta"){a.email="";a.retomarEmail=false;a.confirmar=false;if(["Sem geração automática solicitada","Versão substituída"].includes(a.pdf))a.pdf="PDF pronto";}
  return <div className="mt-1 space-y-1 whitespace-normal text-xs text-muted-foreground" aria-label="Andamento do documento">
   <p>{a.pdf}</p>{a.email&&<p>{a.email}</p>}
   {a.retomarPdf&&<Button size="sm" variant="outline" disabled={busy} onClick={()=>void acao("pdf")}>Retomar PDF</Button>}

@@ -4,6 +4,7 @@ const motivos:Record<string,string>={renderizador_ausente:"Configure o gerador d
 function rotulo(e:Etapa|undefined|null,etapa:"pdf"|"email",habilitada:boolean){
  if(!e)return habilitada?(etapa==="pdf"?"Sem geração automática solicitada":""):"Automação aguardando ativação";
  if(e.estado==="concluido")return etapa==="pdf"?"PDF pronto":"E-mail enviado";
+ if(e.erro_codigo==="envio_pausado")return "";
  if(e.estado==="envio_a_confirmar")return "Envio a confirmar";
  if(e.erro_codigo&&motivos[e.erro_codigo])return motivos[e.erro_codigo]!;
  return ({pendente:"Na fila",processando:etapa==="pdf"?"Gerando PDF":"Enviando e-mail",erro_recuperavel:"Nova tentativa agendada",bloqueado_configuracao:"Aguardando correção",cancelado:"Versão substituída"} as Record<string,string>)[e.estado]??"Aguardando";

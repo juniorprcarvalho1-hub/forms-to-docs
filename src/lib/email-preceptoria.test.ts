@@ -32,3 +32,17 @@ test("saudação não interpola identidade do preceptor", () => {
   expect(mensagem.corpo).not.toContain(documento.nome);
   expect(mensagem.corpo_html).not.toContain(documento.nome);
 });
+
+test("somente Psicologia assina pela clínica-escola Olegário Lustosa", () => {
+  const psico = mensagemEmailDeclaracao({ ...documento, curso: "Psicologia" });
+  for (const texto of [psico.corpo, psico.corpo_html]) {
+    expect(texto).toContain("Equipe COLC/");
+    expect(texto).toContain("Clínica Escola Professor Olegário Lustosa Cantarelli");
+    expect(texto).not.toContain("Ênio");
+  }
+  for (const curso of ["Enfermagem", "Fisioterapia", "NUTRIÇÃO"]) {
+    const outro = mensagemEmailDeclaracao({ ...documento, curso });
+    expect(outro.corpo).toContain("Equipe CELC/");
+    expect(outro.corpo_html).toContain("Clínica-Escola Dr. Ênio Lustosa Cantarelli");
+  }
+});

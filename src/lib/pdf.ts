@@ -28,7 +28,7 @@ function documentoEmPagina(html: string) {
   documento.write(`<!doctype html><html><head><meta charset="utf-8"><style>
     * { box-sizing: border-box; }
     html, body { margin: 0; width: 794px; background: #fff; }
-    .pagina-a4 { width: 794px; min-height: 1123px; padding: 38px 48px; overflow: visible;
+    .pagina-a4 { width: 794px; min-height: 1123px; padding: 38px 76px 38px 113px; overflow: visible;
       background: #fff; color: #000; font-family: "Times New Roman", serif;
       font-size: 14px; line-height: 1.5; }
     h1 { font-size: 1.6em; } h2 { font-size: 1.35em; } h3 { font-size: 1.15em; }

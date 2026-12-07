@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import facesf from "@/assets/facesf.png.asset.json";
 import clinica from "@/assets/clinica-escola-branca.png.asset.json";
@@ -130,6 +130,12 @@ function AuthPage() {
                 <ArrowRight className="size-4" />
               </Button>
             </form>
+            <p className="mt-6 text-xs text-muted-foreground">
+              Ao entrar, você concorda com os{" "}
+              <Link to="/termos" className="underline">Termos de Uso</Link> e com a{" "}
+              <Link to="/privacidade" className="underline">Política de Privacidade</Link>.{" "}
+              <Link to="/lgpd" className="underline">Seus direitos (LGPD)</Link>
+            </p>
           </div>
         </div>
       </main>
